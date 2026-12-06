@@ -1,0 +1,170 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STRIDE · Watch demo</title>
+<meta name="description" content="STRIDE 跑步手表交互原型：跑前偏好、天气表盘、语音与震动提醒、手机地图选区自动规划路线、跑后心率阶段报告、AI 语音助手。">
+<link rel="stylesheet" href="v4.css?v=4.4">
+</head>
+<body>
+<header class="app-header">
+  <div class="brand"><span class="mark"></span>STRIDE<small>手表跑步交互原型 · 模拟数据</small></div>
+  <div class="head-actions">
+    <span class="ai-chip" id="aiChip"><i></i><span id="aiChipText">AI 检查中</span></span>
+    <button class="ghost" id="reset">重置演示</button>
+  </div>
+</header>
+
+<main class="stage">
+  <section class="device-area" aria-label="STRIDE 手表演示">
+    <div class="strap top"></div>
+    <div class="watch" id="watch">
+      <button type="button" class="side-btn upper" id="upperKey" aria-label="Upper side button: Start run" aria-describedby="sideKeyGuide"></button>
+      <div class="crown" id="crown" role="slider" tabindex="0" aria-label="Digital crown — drag to adjust"></div>
+      <button type="button" class="side-btn lower" id="lowerKey" aria-label="Lower side button: Open goals" aria-describedby="sideKeyGuide"></button>
+      <div class="screen" id="screen" data-phase="setup" data-weather="clear">
+        <div class="dial-weather" id="dialWeather" aria-hidden="true">
+          <div class="sky"></div>
+          <div class="sun"></div>
+          <div class="cloud c1"></div>
+          <div class="cloud c2"></div>
+          <div class="rain"></div>
+          <div class="ridge"></div>
+        </div>
+        <div class="statusbar"><span id="clock">09:41</span><span class="batt"><i></i><span id="battery">86%</span></span></div>
+        <div class="pager" id="pager" aria-live="polite"></div>
+        <div class="dots" id="dots"></div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+        <div class="sheet-layer" id="sheetLayer"></div>
+      </div>
+    </div>
+    <div class="strap bottom"></div>
+    <p class="caption">SWIPE PAGES · TURN THE CROWN</p>
+    <p class="key-guide" id="sideKeyGuide">Upper key: Start run · Lower key: Goals</p>
+  </section>
+
+  <aside class="side">
+    <section class="card phone-card">
+      <div class="card-head">
+        <span class="tag">PHONE · MAP</span>
+        <h2>划定区域，手表规划路线</h2>
+        <p>在下面这台模拟手机上拖拽框出一个片区，手表会按区域自动规划环线、估算距离与用时，并同步成跑步目标。</p>
+      </div>
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="phone-status"><span>09:41</span><span class="phone-net">5G ▮▮▮ 82%</span></div>
+          <div class="map" id="map" aria-label="模拟手机地图，可拖拽框选区域">
+            <svg id="mapSvg" viewBox="0 0 300 240" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Illustrated map">
+              <g id="mapBase"></g>
+              <g id="mapRegion"></g>
+              <g id="mapRoute"></g>
+            </svg>
+            <div class="map-hint" id="mapHint">拖拽框选区域</div>
+            <div class="map-scale"><i></i>500 m</div>
+          </div>
+          <div class="phone-sheet">
+            <div class="region-line">
+              <div><small>选区</small><b id="regionSize">未选择</b></div>
+              <div><small>规划距离</small><b id="phoneKm">—</b></div>
+              <div><small>预计用时</small><b id="phoneEta">—</b></div>
+            </div>
+            <p class="phone-note" id="phoneNote">按住地图拖出一个区域，松手后自动规划。</p>
+            <div class="phone-actions">
+              <button class="btn small" data-preset="park">公园</button>
+              <button class="btn small" data-preset="river">河边</button>
+              <button class="btn small" data-preset="city">街区</button>
+              <button class="btn small ghostish" id="clearRegion">清除</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card console-card">
+      <details class="console" open>
+        <summary>演示控制台<em>模拟数据 · 直接跳到任一阶段</em></summary>
+        <div class="console-body">
+          <div class="field">
+            <label>跑中情境</label>
+            <div class="btn-row">
+              <button class="btn small" data-scene="steady">状态稳定</button>
+              <button class="btn small" data-scene="high">心率持续偏高</button>
+              <button class="btn small" data-scene="missing">无心率数据</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>心率与配速（手动覆盖）</label>
+            <div class="range-row"><span>♥</span><input type="range" id="hrRange" min="60" max="200" step="1" value="142"><output id="hrOut">142</output></div>
+            <div class="range-row"><span>⏱</span><input type="range" id="paceRange" min="180" max="900" step="5" value="400"><output id="paceOut">06:40</output></div>
+            <div class="btn-row">
+              <button class="btn small" id="applyBody">应用到当前跑步</button>
+              <button class="btn small" id="ff1">快进 1 分钟</button>
+              <button class="btn small" id="ff5">快进 5 分钟</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="weatherSel">天气与空气质量（模拟）</label>
+            <select id="weatherSel">
+              <option value="clear">晴 · 18°C · AQI 32</option>
+              <option value="cloudy">多云 · 15°C · AQI 58</option>
+              <option value="rain">小雨 · 12°C · AQI 21</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>一键演示</label>
+            <div class="btn-row">
+              <button class="btn small" id="demoHr">跑后心率报告</button>
+              <button class="btn small" id="demoCues">语音 / 震动提醒</button>
+              <button class="btn small" id="demoAssistant">AI 语音助手</button>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="console">
+        <summary>AI 与语音<em>火山方舟 Ark · 本地代理</em></summary>
+        <div class="console-body">
+          <div class="ai-status" id="aiStatus">正在检查 AI 服务…</div>
+          <div class="field">
+            <label for="modelSel">模型</label>
+            <select id="modelSel"><option value="">加载中…</option></select>
+          </div>
+          <div class="btn-row">
+            <button class="btn small" id="refreshModels">刷新模型列表</button>
+            <button class="btn small" id="testAi">测试 AI 连接</button>
+          </div>
+          <p class="console-note">
+            浏览器直连 Ark 会被 CORS 拦截，因此用 <code>node server.cjs</code> 启动本地代理，
+            API Key 只放在服务端（<code>ARK_API_KEY</code>）。账号需在方舟控制台开通模型后才能对话，未开通时助手自动降级为本地规则。
+          </p>
+        </div>
+      </details>
+
+      <details class="console">
+        <summary>这张 demo 做了什么<em>8 项改动</em></summary>
+        <div class="console-body">
+          <ul class="req-list">
+            <li><b>01</b>跑前个人偏好：提醒时机、提醒方式、是否采用上次计划、教练语言。</li>
+            <li><b>02</b>保留天气与空气质量，并融进表盘作为动态天空背景。</li>
+            <li><b>03</b>语音自动提醒：起跑、每公里、半程、心率偏高、暂停、目标达成、结束播报。</li>
+            <li><b>04</b>手机地图框选区域，手表自动规划环线、估算距离与用时并同步目标。</li>
+            <li><b>05</b>跑后心率可视化：分区曲线、阶段均值与各区间占比。</li>
+            <li><b>06</b>语音助手接入 AI：语音提问 → Ark 模型 → 语音播报，失败时本地规则兜底。</li>
+            <li><b>07</b>提醒方式加入震动（支持时用 API，不支持时用手表抖动动画模拟）。</li>
+            <li><b>08</b>手表内全部文案改为英文，页面外仍保留中文说明。</li>
+          </ul>
+          <p class="console-note">所有心率、配速、天气、地图与路线均为演示数据，不用于健康判断。</p>
+        </div>
+      </details>
+    </section>
+  </aside>
+</main>
+
+<footer class="page-foot">STRIDE · interaction prototype · simulated sensors, weather and routes</footer>
+
+<script src="core.js"></script>
+<script src="ai-client.js"></script>
+<script src="v4.js?v=4.6"></script>
+</body>
+</html>
